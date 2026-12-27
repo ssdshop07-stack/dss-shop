@@ -176,6 +176,20 @@
       </details>
     </section>
 
+    <!-- MENAXHIMI I PERDORUESVE -->
+    <section class="card" id="usersManager" style="padding:0;overflow:hidden">
+      <details>
+        <summary style="cursor:pointer;padding:18px;font-size:18px;font-weight:bold">👤 Përdoruesit dhe fjalëkalimet</summary>
+        <div style="padding:0 18px 18px">
+          <p>Shiko llogaritë e klientëve dhe dërgoju email me lidhjen e sigurt për rivendosjen e fjalëkalimit. Fjalëkalimet ekzistuese nuk mund të lexohen.</p>
+          <input id="usersSearch" type="search" placeholder="Kërko email, emër ose telefon" style="width:100%;box-sizing:border-box">
+          <button type="button" id="refreshUsers" class="secondary">Rifresko përdoruesit</button>
+          <p id="usersAdminMsg" class="message" role="status"></p>
+          <div id="usersAdminList" aria-live="polite">Përdoruesit do të shfaqen këtu.</div>
+        </div>
+      </details>
+    </section>
+
     <!-- MIRATIMET: vendosur ne fillim te panelit -->
     <section class="card" id="customerApprovalManager" style="padding:0;overflow:hidden">
       <details>
@@ -379,7 +393,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./config.js?v=107"></script>
-<script src="./admin.js?v=20261102-product-edit-fix-v2"></script>
+<script src="./admin.js?v=20261227-users-manager-v1"></script>
 
 <script>
   window.addEventListener("error", function(event) {
