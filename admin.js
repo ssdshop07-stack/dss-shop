@@ -1520,9 +1520,47 @@
           <p style="margin:5px 0">Telefon: ${esc(user.phone || "—")} · Statusi: ${esc(user.status || "Pa status")}</p>
           <p style="margin:5px 0;font-size:13px;color:#667085">${esc(confirmed)} · Regjistruar: ${esc(created)}</p>
           <p style="margin:5px 0;font-size:13px;color:#667085">Hyrja e fundit: ${esc(last)}</p>
-          <button type="button" data-reset-user="${esc(user.id)}" data-user-email="${esc(user.email || "")}">Dërgo link për ndryshim fjalëkalimi</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" data-temp-password-user="${esc(user.id)}" data-user-email="${esc(user.email || "")}">Vendos fjalëkalim të përkohshëm</button>
+            <button type="button" class="secondary" data-reset-user="${esc(user.id)}" data-user-email="${esc(user.email || "")}">Dërgo link rikuperimi</button>
+          </div>
+          <p data-temp-password-result="${esc(user.id)}" style="font-size:13px;overflow-wrap:anywhere"></p>
         </article>`;
     }).join("");
+
+    box.querySelectorAll("[data-temp-password-user]").forEach(button => {
+      button.addEventListener("click", async () => {
+        const id = button.dataset.tempPasswordUser;
+        const email = String(button.dataset.userEmail || "").trim();
+        if (!confirm("Do të vendoset një fjalëkalim i ri i përkohshëm për " + email + ". Fjalëkalimi aktual nuk mund të rikthehet. Vazhdo?")) return;
+        const oldText = button.textContent;
+        button.disabled = true;
+        button.textContent = "Po krijohet...";
+        const resultBox = box.querySelector('[data-temp-password-result="' + id + '"]');
+        if (resultBox) resultBox.textContent = "";
+        try {
+          const { data, error } = await db.functions.invoke("admin-list-customers", {
+            body: { action: "set_temporary_password", user_id: id }
+          });
+          if (error) throw error;
+          if (!data?.success || !data?.temporary_password) throw new Error(data?.error || "Fjalëkalimi i ri nuk u krijua.");
+          if (resultBox) {
+            resultBox.innerHTML = '<strong>Fjalëkalimi i përkohshëm:</strong> <code></code> <button type="button" class="secondary" style="padding:6px 10px">Kopjo</button><br><span style="color:#b54708">Dërgoja klientit privatisht. Fjalëkalimi i mëparshëm nuk funksionon më.</span>';
+            resultBox.querySelector("code").textContent = data.temporary_password;
+            resultBox.querySelector("button").addEventListener("click", async () => {
+              try { await navigator.clipboard.writeText(data.temporary_password); msg("usersAdminMsg", "Fjalëkalimi u kopjua."); }
+              catch (_) { msg("usersAdminMsg", "Kopjimi automatik nuk u lejua nga shfletuesi. Zgjidhe dhe kopjoje manualisht."); }
+            });
+          }
+          msg("usersAdminMsg", "U vendos fjalëkalim i ri për " + email + ". Ruaje tani; nuk do të shfaqet përsëri.");
+        } catch (error) {
+          msg("usersAdminMsg", "Nuk u ndryshua fjalëkalimi: " + (error.message || "Gabim i panjohur"), true);
+        } finally {
+          button.disabled = false;
+          button.textContent = oldText;
+        }
+      });
+    });
 
     box.querySelectorAll("[data-reset-user]").forEach(button => {
       button.addEventListener("click", async () => {
