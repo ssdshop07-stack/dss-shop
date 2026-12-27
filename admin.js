@@ -1494,6 +1494,78 @@
     });
   }
 
+  /* MENAXHIMI I PERDORUESVE */
+  let adminUsers = [];
+
+  function renderAdminUsers() {
+    const box = $("usersAdminList");
+    if (!box) return;
+    const query = String($("usersSearch")?.value || "").trim().toLowerCase();
+    const filtered = adminUsers.filter(user =>
+      [user.email, user.full_name, user.phone, user.status]
+        .some(value => String(value || "").toLowerCase().includes(query))
+    );
+    if (!filtered.length) {
+      box.textContent = adminUsers.length ? "Nuk u gjet asnjë përdorues me këtë kërkim." : "Nuk ka përdorues për t'u shfaqur.";
+      return;
+    }
+    box.innerHTML = filtered.map(user => {
+      const created = user.created_at ? new Date(user.created_at).toLocaleString("sq-AL") : "—";
+      const last = user.last_sign_in_at ? new Date(user.last_sign_in_at).toLocaleString("sq-AL") : "Nuk ka hyrë ende";
+      const confirmed = user.email_confirmed_at ? "Email i verifikuar" : "Email i paverifikuar";
+      return `
+        <article style="padding:14px 0;border-bottom:1px solid #d0d5dd;overflow-wrap:anywhere">
+          <strong>${esc(user.full_name || user.email || "Klient")}</strong>
+          <p style="margin:5px 0">Email: ${esc(user.email || "—")}</p>
+          <p style="margin:5px 0">Telefon: ${esc(user.phone || "—")} · Statusi: ${esc(user.status || "Pa status")}</p>
+          <p style="margin:5px 0;font-size:13px;color:#667085">${esc(confirmed)} · Regjistruar: ${esc(created)}</p>
+          <p style="margin:5px 0;font-size:13px;color:#667085">Hyrja e fundit: ${esc(last)}</p>
+          <button type="button" data-reset-user="${esc(user.id)}" data-user-email="${esc(user.email || "")}">Dërgo link për ndryshim fjalëkalimi</button>
+        </article>`;
+    }).join("");
+
+    box.querySelectorAll("[data-reset-user]").forEach(button => {
+      button.addEventListener("click", async () => {
+        const email = String(button.dataset.userEmail || "").trim();
+        if (!email) {
+          msg("usersAdminMsg", "Ky përdorues nuk ka email të regjistruar.", true);
+          return;
+        }
+        if (!confirm("T'i dërgojmë " + email + " një email me lidhjen për rivendosjen e fjalëkalimit?")) return;
+        const oldText = button.textContent;
+        button.disabled = true;
+        button.textContent = "Po dërgohet...";
+        try {
+          const { error } = await db.auth.resetPasswordForEmail(email, {
+            redirectTo: location.origin + location.pathname
+          });
+          if (error) throw error;
+          msg("usersAdminMsg", "Kërkesa u dërgua. Nëse emaili është i vlefshëm dhe SMTP është konfiguruar, klienti do të marrë lidhjen e rikuperimit.");
+        } catch (error) {
+          msg("usersAdminMsg", "Nuk u dërgua emaili: " + (error.message || "Gabim i panjohur"), true);
+        } finally {
+          button.disabled = false;
+          button.textContent = oldText;
+        }
+      });
+    });
+  }
+
+  async function loadAdminUsers() {
+    const box = $("usersAdminList");
+    if (!box) return;
+    box.textContent = "Po ngarkohen përdoruesit...";
+    msg("usersAdminMsg", "");
+    const { data, error } = await db.functions.invoke("admin-list-customers", { body: {} });
+    if (error) throw error;
+    if (!data || data.success !== true || !Array.isArray(data.users)) {
+      throw new Error(data?.error || "Nuk u mor lista e përdoruesve.");
+    }
+    adminUsers = data.users;
+    renderAdminUsers();
+    msg("usersAdminMsg", "U ngarkuan " + adminUsers.length + " llogari.");
+  }
+
   /* KLIENTET ONLINE */
   async function loadOnlineCustomers() {
     const el = $("onlineCustomers");
@@ -1745,6 +1817,7 @@
       ["customerApprovals", loadCustomerApprovals],
       ["customerHistory", loadCustomerHistory],
       ["onlineCustomers", loadOnlineCustomers],
+      ["usersAdminList", loadAdminUsers],
       ["profitSummary", loadProfitReport],
       ["productReviewsAdmin", loadProductReviewsAdmin]
     ];
@@ -1814,6 +1887,10 @@
     });
     listen("customerHistorySearch", "input", renderCustomerHistory);
     listen("refreshOnlineCustomers", "click", loadOnlineCustomers);
+    listen("refreshUsers", "click", async function () {
+      try { await loadAdminUsers(); } catch (e) { msg("usersAdminMsg", "Gabim: " + (e.message || "Gabim"), true); }
+    });
+    listen("usersSearch", "input", renderAdminUsers);
     setInterval(() => {
       if ($("panel") && !$("panel").hidden) loadOnlineCustomers();
     }, 30000);
