@@ -1522,7 +1522,6 @@
           <p style="margin:5px 0;font-size:13px;color:#667085">Hyrja e fundit: ${esc(last)}</p>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
             <button type="button" data-temp-password-user="${esc(user.id)}" data-user-email="${esc(user.email || "")}">Vendos fjalëkalim të përkohshëm</button>
-            <button type="button" class="secondary" data-reset-user="${esc(user.id)}" data-user-email="${esc(user.email || "")}">Dërgo link rikuperimi</button>
           </div>
           <p data-temp-password-result="${esc(user.id)}" style="font-size:13px;overflow-wrap:anywhere"></p>
         </article>`;
@@ -1562,31 +1561,7 @@
       });
     });
 
-    box.querySelectorAll("[data-reset-user]").forEach(button => {
-      button.addEventListener("click", async () => {
-        const email = String(button.dataset.userEmail || "").trim();
-        if (!email) {
-          msg("usersAdminMsg", "Ky përdorues nuk ka email të regjistruar.", true);
-          return;
-        }
-        if (!confirm("T'i dërgojmë " + email + " një email me lidhjen për rivendosjen e fjalëkalimit?")) return;
-        const oldText = button.textContent;
-        button.disabled = true;
-        button.textContent = "Po dërgohet...";
-        try {
-          const { error } = await db.auth.resetPasswordForEmail(email, {
-            redirectTo: location.origin + location.pathname
-          });
-          if (error) throw error;
-          msg("usersAdminMsg", "Kërkesa u dërgua. Nëse emaili është i vlefshëm dhe SMTP është konfiguruar, klienti do të marrë lidhjen e rikuperimit.");
-        } catch (error) {
-          msg("usersAdminMsg", "Nuk u dërgua emaili: " + (error.message || "Gabim i panjohur"), true);
-        } finally {
-          button.disabled = false;
-          button.textContent = oldText;
-        }
-      });
-    });
+
   }
 
   async function loadAdminUsers() {
